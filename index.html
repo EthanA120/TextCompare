@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" sizes="32x32" href="logo.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="logo.png">
+  <link rel="apple-touch-icon" href="logo.png">
+  <title>Text Compare</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <div class="app">
+    <!-- Slim, Quiet Header -->
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-icon" src="logo.png" alt="" />
+        <h1>Text Compare</h1>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-quiet" id="btnUndo" disabled title="Undo (Ctrl+Z)">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <path d="M3 7v6h6"></path>
+            <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path>
+          </svg>
+          <span>Undo</span>
+        </button>
+        <button type="button" class="btn btn-quiet" id="btnRedo" disabled title="Redo (Ctrl+Shift+Z)">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <path d="M21 7v6h-6"></path>
+            <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"></path>
+          </svg>
+          <span>Redo</span>
+        </button>
+        <button type="button" class="btn btn-quiet" id="btnSample" title="Load sample texts">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="8" y1="13" x2="16" y2="13"></line>
+            <line x1="8" y1="17" x2="13" y2="17"></line>
+          </svg>
+          <span>Sample</span>
+        </button>
+        <button type="button" class="btn btn-quiet" id="btnSwap" title="Swap Original and Modified">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <polyline points="17 1 21 5 17 9"></polyline>
+            <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+            <polyline points="7 23 3 19 7 15"></polyline>
+            <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+          </svg>
+          <span>Swap</span>
+        </button>
+        <button type="button" class="btn btn-quiet" id="btnClear" title="Clear both editors">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+            <path d="M10 11v6M14 11v6"></path>
+            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+          </svg>
+          <span>Clear</span>
+        </button>
+        <span class="topbar-sep" aria-hidden="true"></span>
+        <button type="button" class="btn btn-icon" id="btnTheme" title="Toggle dark/light theme"
+          aria-label="Toggle dark/light theme">
+          <span id="themeIcon" class="theme-icon-wrap" aria-hidden="true"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Compact Input Editors -->
+    <section class="editors-section" id="editorsSection" aria-label="Text inputs">
+      <div class="editors-grid">
+        <!-- Original Editor -->
+        <div class="editor-card" data-side="original">
+          <div class="editor-header">
+            <div class="editor-title">
+              <span class="dot dot-removed"></span>
+              <h2>Original</h2>
+              <span class="editor-filename" id="originalFilename" hidden></span>
+              <span class="editor-stats-inline" id="statsOriginal">0 lines</span>
+            </div>
+            <div class="editor-tools">
+              <button type="button" class="btn btn-link btn-fix-breaks" id="btnFixBreaksOriginal" hidden
+                title="Convert special line breaks (\u2028, \u2029, \v) to regular newlines">
+                <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 10 4 15 9 20"></polyline>
+                  <path d="M20 4v7a4 4 0 0 1-4 4H4"></path>
+                </svg>
+                <span id="fixBreaksLabelOriginal">Fix breaks</span>
+              </button>
+              <button type="button" class="btn btn-link" id="btnFormatOriginal" title="Pretty-print JSON">
+                <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1"></path>
+                  <path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"></path>
+                </svg>
+                <span>JSON</span>
+              </button>
+              <label class="btn btn-link file-label" title="Open a local text file">
+                <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                <span>Open</span>
+                <input type="file" id="fileOriginal" hidden
+                  accept=".txt,.md,.json,.xml,.html,.htm,.css,.js,.ts,.py,.java,.cs,.sql,.yaml,.yml,.csv,.log,.ini,.conf,.env,.sh,.ps1,.diff,.patch" />
+              </label>
+              <button type="button" class="btn btn-link" id="btnCopyOriginal" title="Copy original text">
+                <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span>Copy</span>
+              </button>
+              <button type="button" class="btn btn-link" id="btnClearOriginal" title="Clear original text"
+                aria-label="Clear original text">
+                <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="editor-body">
+            <div class="gutter" id="gutterOriginal" aria-hidden="true">1</div>
+            <textarea id="inputOriginal" class="code-input" spellcheck="false"
+              placeholder="Paste original text or drop a file…" aria-label="Original text"></textarea>
+            <div class="drop-overlay">Drop file as Original</div>
+          </div>
+        </div>
+
+        <!-- Modified Editor -->
+        <div class="editor-card" data-side="modified">
+          <div class="editor-header">
+            <div class="editor-title">
+              <span class="dot dot-added"></span>
+              <h2>Modified</h2>
+              <span class="editor-filename" id="modifiedFilename" hidden></span>
+              <span class="editor-stats-inline" id="statsModified">0 lines</span>
+            </div>
+            <div class="editor-tools">
+              <button type="button" class="btn btn-link btn-fix-breaks" id="btnFixBreaksModified" hidden
+                title="Convert special line breaks (\u2028, \u2029, \v) to regular newlines">
+                <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 10 4 15 9 20"></polyline>
+                  <path d="M20 4v7a4 4 0 0 1-4 4H4"></path>
+                </svg>
+                <span id="fixBreaksLabelModified">Fix breaks</span>
+              </button>
+              <button type="button" class="btn btn-link" id="btnFormatModified" title="Pretty-print JSON">
+                <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1"></path>
+                  <path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"></path>
+                </svg>
+                <span>JSON</span>
+              </button>
+              <label class="btn btn-link file-label" title="Open a local text file">
+                <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                <span>Open</span>
+                <input type="file" id="fileModified" hidden
+                  accept=".txt,.md,.json,.xml,.html,.htm,.css,.js,.ts,.py,.java,.cs,.sql,.yaml,.yml,.csv,.log,.ini,.conf,.env,.sh,.ps1,.diff,.patch" />
+              </label>
+              <button type="button" class="btn btn-link" id="btnCopyModified" title="Copy modified text">
+                <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span>Copy</span>
+              </button>
+              <button type="button" class="btn btn-link" id="btnClearModified" title="Clear modified text"
+                aria-label="Clear modified text">
+                <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="editor-body">
+            <div class="gutter" id="gutterModified" aria-hidden="true">1</div>
+            <textarea id="inputModified" class="code-input" spellcheck="false"
+              placeholder="Paste modified text or drop a file…" aria-label="Modified text"></textarea>
+            <div class="drop-overlay">Drop file as Modified</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Auto-detected special line breaks banner -->
+      <div class="special-breaks-banner" id="specialBreaksBanner" hidden role="status">
+        <div class="special-breaks-info">
+          <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          <span id="specialBreaksText">Special line-break characters detected</span>
+        </div>
+        <div class="special-breaks-actions">
+          <button type="button" class="btn btn-xs btn-fix-all" id="btnFixAllBreaks">
+            <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 10 4 15 9 20"></polyline>
+              <path d="M20 4v7a4 4 0 0 1-4 4H4"></path>
+            </svg>
+            <span>Convert to regular lines</span>
+          </button>
+          <button type="button" class="btn btn-link" id="btnDismissBreaks" aria-label="Dismiss notice">✕</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Prominent Primary Compare Action Bar -->
+    <div class="compare-action-row">
+      <button type="button" class="btn btn-primary btn-compare" id="btnCompare" title="Compare texts (Ctrl+Enter)">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+          stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <span>Compare</span>
+        <span class="kbd">Ctrl+Enter</span>
+      </button>
+    </div>
+
+    <!-- Hero Comparison Window (Primary Focus of Page) -->
+    <main class="results-section" id="resultsSection" aria-label="Comparison results">
+      <!-- Integrated Workspace & Quick Options Bar -->
+      <div class="workspace-bar">
+        <div class="workspace-bar-left">
+          <div class="segmented" role="tablist" aria-label="Diff view mode">
+            <button type="button" class="seg-btn active" data-view="split" role="tab" aria-selected="true">
+              <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                <line x1="12" y1="3" x2="12" y2="21"></line>
+              </svg>
+              <span>Side-by-Side</span>
+            </button>
+            <button type="button" class="seg-btn" data-view="unified" role="tab" aria-selected="false">
+              <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                <line x1="7" y1="8" x2="17" y2="8"></line>
+                <line x1="7" y1="12" x2="17" y2="12"></line>
+                <line x1="7" y1="16" x2="13" y2="16"></line>
+              </svg>
+              <span>Inline</span>
+            </button>
+            <button type="button" class="seg-btn" data-view="redline" role="tab" aria-selected="false">
+              <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+              </svg>
+              <span>Redline</span>
+            </button>
+            <button type="button" class="seg-btn" data-view="list" role="tab" aria-selected="false">
+              <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <line x1="8" y1="6" x2="21" y2="6"></line>
+                <line x1="8" y1="12" x2="21" y2="12"></line>
+                <line x1="8" y1="18" x2="21" y2="18"></line>
+                <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                <line x1="3" y1="18" x2="3.01" y2="18"></line>
+              </svg>
+              <span>List</span>
+            </button>
+          </div>
+
+          <button type="button" class="btn btn-quiet btn-sm inline-layout-control" id="btnToggleInlinePairing" hidden>
+            <span id="inlinePairingLabel">Block-paired</span>
+          </button>
+
+          <button type="button" class="btn btn-quiet btn-sm" id="btnToggleEditors"
+            title="Collapse or expand input editors">
+            <svg class="ico-sm" id="toggleEditorsIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="18 15 12 9 6 15"></polyline>
+            </svg>
+            <span id="toggleEditorsLabel">Hide inputs</span>
+          </button>
+        </div>
+
+        <div class="workspace-bar-right">
+          <!-- Quick Toggle Options -->
+          <div class="quick-options" role="group" aria-label="Quick options">
+            <button type="button" class="chip-btn chip-rtl" id="btnRtl" aria-pressed="false"
+              title="Toggle Right-to-Left (RTL) for Hebrew / Arabic text">
+              <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 17h11"></path>
+                <path d="M10 12h11"></path>
+                <path d="M10 7h11"></path>
+                <polyline points="6 8 3 12 6 16"></polyline>
+              </svg>
+              <span id="rtlLabel">RTL</span>
+            </button>
+            <button type="button" class="chip-btn" id="chipHideUnchanged" aria-pressed="false"
+              title="Collapse unchanged sections">
+              <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 14h16"></path>
+                <path d="M4 10h16"></path>
+                <polyline points="9 4 12 7 15 4"></polyline>
+                <polyline points="9 20 12 17 15 20"></polyline>
+              </svg>
+              <span>Changes only</span>
+            </button>
+            <button type="button" class="chip-btn" id="chipIgnoreBlankLines" aria-pressed="false"
+              title="Ignore blank lines during comparison (keeps them in your input boxes)">
+              <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <line x1="4" y1="6" x2="20" y2="6"></line>
+                <line x1="4" y1="12" x2="20" y2="12" stroke-dasharray="3 3"></line>
+                <line x1="4" y1="18" x2="20" y2="18"></line>
+              </svg>
+              <span>Blank lines</span>
+            </button>
+            <button type="button" class="chip-btn" id="chipIgnoreWhitespace" aria-pressed="false"
+              title="Ignore extra spaces and tabs">
+              <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 10v6h18v-6"></path>
+                <line x1="9" y1="13" x2="15" y2="13"></line>
+              </svg>
+              <span>Spaces</span>
+            </button>
+            <button type="button" class="chip-btn" id="chipIgnoreCase" aria-pressed="false"
+              title="Ignore uppercase / lowercase differences">
+              <span class="chip-glyph">Aa</span>
+              <span>Case</span>
+            </button>
+            <button type="button" class="chip-btn" id="chipWrapEditors" aria-pressed="false"
+              title="Wrap long lines inside input boxes with synced line numbers">
+              <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                <path d="M7 10h8a2 2 0 1 1 0 4h-3"></path>
+                <polyline points="14 12 12 14 14 16"></polyline>
+              </svg>
+              <span>Input wrap</span>
+            </button>
+            <button type="button" class="chip-btn" id="chipWrapLines" aria-pressed="true"
+              title="Wrap long lines in diff view">
+              <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <path d="M3 12h15a3 3 0 1 1 0 6h-4"></path>
+                <polyline points="16 16 14 18 16 20"></polyline>
+                <line x1="3" y1="18" x2="10" y2="18"></line>
+              </svg>
+              <span>Wrap</span>
+            </button>
+            <button type="button" class="chip-btn chip-convert" id="chipConvertBreaks"
+              title="Convert special line breaks (\u2028, \u2029, \v) to normal newlines in both inputs">
+              <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 10 4 15 9 20"></polyline>
+                <path d="M20 4v7a4 4 0 0 1-4 4H4"></path>
+              </svg>
+              <span>Fix breaks</span>
+              <span class="chip-count" id="chipBreaksCount" hidden>0</span>
+            </button>
+          </div>
+
+          <!-- More Options Popover -->
+          <div class="popover-wrap" id="optionsWrap">
+            <button type="button" class="btn btn-sm" id="btnOptions" aria-expanded="false" aria-controls="optionsPanel">
+              <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <line x1="4" y1="21" x2="4" y2="14"></line>
+                <line x1="4" y1="10" x2="4" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="12"></line>
+                <line x1="12" y1="8" x2="12" y2="3"></line>
+                <line x1="20" y1="21" x2="20" y2="16"></line>
+                <line x1="20" y1="12" x2="20" y2="3"></line>
+                <line x1="1" y1="14" x2="7" y2="14"></line>
+                <line x1="9" y1="8" x2="15" y2="8"></line>
+                <line x1="17" y1="16" x2="23" y2="16"></line>
+              </svg>
+              <span>More</span>
+              <span class="opt-badge" id="optionsBadge" hidden>0</span>
+            </button>
+
+            <div class="options-panel" id="optionsPanel" hidden>
+              <div class="opt-section">
+                <span class="opt-section-title">Highlight</span>
+                <select id="optGranularity" class="select-input" aria-label="Inline highlight granularity">
+                  <option value="word">Word (continuous)</option>
+                  <option value="char">Character</option>
+                  <option value="line">Line only</option>
+                </select>
+              </div>
+
+              <div class="opt-divider"></div>
+
+              <div class="opt-checks">
+                <label class="option-check">
+                  <input type="checkbox" id="optLiveCompare" checked />
+                  <span>Live compare</span>
+                </label>
+                <label class="option-check">
+                  <input type="checkbox" id="optSyncScroll" checked />
+                  <span>Sync editor scroll</span>
+                </label>
+                <label class="option-check">
+                  <input type="checkbox" id="optWrapEditors" />
+                  <span>Wrap input editors</span>
+                </label>
+                <label class="option-check">
+                  <input type="checkbox" id="optWrapLines" checked />
+                  <span>Wrap diff lines</span>
+                </label>
+                <label class="option-check">
+                  <input type="checkbox" id="optHideUnchanged" />
+                  <span>Hide unchanged</span>
+                </label>
+              </div>
+
+              <div class="opt-divider"></div>
+
+              <div class="opt-section-title">Ignore / Detect</div>
+              <div class="opt-checks">
+                <label class="option-check">
+                  <input type="checkbox" id="optIgnoreWhitespace" />
+                  <span>Ignore whitespace</span>
+                </label>
+                <label class="option-check">
+                  <input type="checkbox" id="optIgnoreCase" />
+                  <span>Ignore case</span>
+                </label>
+                <label class="option-check">
+                  <input type="checkbox" id="optIgnoreBlankLines" />
+                  <span>Ignore blank lines</span>
+                </label>
+                <label class="option-check">
+                  <input type="checkbox" id="optIgnoreQuotesDashes" />
+                  <span>Quotes &amp; dashes</span>
+                </label>
+                <label class="option-check">
+                  <input type="checkbox" id="optDetectMoved" />
+                  <span>Detect moved lines</span>
+                </label>
+              </div>
+
+              <div class="opt-section" style="margin-top: 4px;">
+                <label class="opt-section-title" for="optIgnoreRegex">Ignore regex</label>
+                <input type="text" id="optIgnoreRegex" class="text-input" placeholder="e.g. \d{4}-\d{2}-\d{2}"
+                  spellcheck="false" />
+                <span class="regex-error" id="regexError" hidden></span>
+              </div>
+
+              <div class="opt-divider"></div>
+
+              <div class="opt-actions">
+                <button type="button" class="btn btn-xs" id="btnCopyDiff" title="Copy unified diff">
+                  <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                  </svg>
+                  <span>Copy .diff</span>
+                </button>
+                <button type="button" class="btn btn-xs" id="btnDownloadDiff" title="Download unified .diff file">
+                  <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  <span>Export</span>
+                </button>
+                <button type="button" class="btn btn-xs" id="btnPrint" title="Print or save as PDF">
+                  <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                    <rect x="6" y="14" width="12" height="8"></rect>
+                  </svg>
+                  <span>Print</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Thin Summary & Navigation Strip -->
+      <div class="results-subheader">
+        <div class="summary-wrap">
+          <div class="summary-stats" id="summaryStats">
+            <span class="badge badge-neutral">Waiting for input</span>
+          </div>
+          <div class="active-filters" id="activeFilters"></div>
+        </div>
+
+        <div class="nav-controls" id="navControls">
+          <span class="nav-counter" id="navCounter">0 / 0</span>
+          <button type="button" class="btn btn-xs" id="btnPrevDiff" disabled title="Previous change (Alt+Up)"
+            aria-label="Previous change">
+            <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="18 15 12 9 6 15"></polyline>
+            </svg>
+          </button>
+          <button type="button" class="btn btn-xs" id="btnNextDiff" disabled title="Next change (Alt+Down)"
+            aria-label="Next change">
+            <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Diff Canvas -->
+      <div class="diff-container wrap" id="diffOutput" role="region" aria-live="polite">
+        <div class="empty-state">
+          <p class="empty-title">Paste text into both boxes to compare</p>
+          <p class="empty-sub">Click <strong>Sample</strong> for an example, drop files onto either editor, or toggle
+            <strong>RTL</strong> for Hebrew text.</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- Custom Confirm Modal (Sample replacement warning) -->
+    <div class="modal-backdrop" id="confirmModal" hidden role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="modal-card">
+        <div class="modal-head">
+          <span class="modal-warn-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+          </span>
+          <h3 id="confirmTitle">Replace existing text?</h3>
+        </div>
+        <p class="modal-body" id="confirmBody">
+          Loading a sample will replace the text currently in your editors. You can also use <strong>Undo</strong> right
+          after to restore it.
+        </p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-sm" id="btnConfirmCancel">Cancel</button>
+          <button type="button" class="btn btn-danger btn-sm" id="btnConfirmProceed">Replace with Sample</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast with optional Undo action -->
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+      <span id="toastMsg"></span>
+      <button type="button" class="toast-undo" id="toastUndo" hidden>Undo</button>
+    </div>
+  </div>
+
+  <script src="main.js"></script>
+</body>
+
+</html>
