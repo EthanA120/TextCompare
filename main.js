@@ -15,6 +15,8 @@
   const appEl = document.querySelector(".app");
   const inputOriginal = el("inputOriginal");
   const inputModified = el("inputModified");
+  const editorBodyOriginal = inputOriginal.closest(".editor-body");
+  const editorBodyModified = inputModified.closest(".editor-body");
   const gutterOriginal = el("gutterOriginal");
   const gutterModified = el("gutterModified");
   const statsOriginal = el("statsOriginal");
@@ -29,8 +31,11 @@
   const btnSample = el("btnSample");
   const btnSwap = el("btnSwap");
   const btnClear = el("btnClear");
+  const btnRemoveEmptyLines = el("btnRemoveEmptyLines");
   const btnRtl = el("btnRtl");
   const rtlLabel = el("rtlLabel");
+  const fontSelect = el("fontSelect");
+  const resultsSection = el("resultsSection");
   const btnTheme = el("btnTheme");
   const themeIcon = el("themeIcon");
   const btnToggleEditors = el("btnToggleEditors");
@@ -79,6 +84,7 @@
   const optHideUnchanged = el("optHideUnchanged");
   const optWrapEditors = el("optWrapEditors");
   const optWrapLines = el("optWrapLines");
+  const optHighlightMatchingInputLine = el("optHighlightMatchingInputLine");
   const optIgnoreRegex = el("optIgnoreRegex");
   const regexError = el("regexError");
 
@@ -125,6 +131,7 @@
   let typingBaseline = null;
   let breaksBannerDismissed = false;
   let gutterMirrorEl = null;
+  let activeInputLineHighlight = null;
 
   // --------------------------------------------------
   // Utilities
@@ -422,14 +429,151 @@
     themeIcon.innerHTML = theme === "dark" ? ICON_SUN : ICON_MOON;
   }
 
+  function applyFont(font) {
+    const stacks = {
+      system: '"Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif',
+      arial: 'Arial, "Segoe UI", sans-serif',
+      heebo: '"Heebo", "Segoe UI", Arial, sans-serif',
+      inter: '"Inter", "Segoe UI", Arial, sans-serif',
+      geist: '"Geist", "Segoe UI", Arial, sans-serif',
+    };
+    const stack = stacks[font] || stacks.system;
+    document.documentElement.style.setProperty("--font-text", stack);
+  }
+
   function applyRtl(enabled) {
     isRtl = !!enabled;
     appEl.classList.toggle("rtl-mode", isRtl);
     btnRtl.classList.toggle("active", isRtl);
     btnRtl.setAttribute("aria-pressed", String(isRtl));
-    rtlLabel.textContent = isRtl ? "RTL ✓" : "RTL";
+    rtlLabel.textContent = "RTL";
     inputOriginal.setAttribute("dir", isRtl ? "rtl" : "ltr");
     inputModified.setAttribute("dir", isRtl ? "rtl" : "ltr");
+  }
+
+  function clearInputLineHighlight() {
+    if (!activeInputLineHighlight) return;
+    const { editorCard } = activeInputLineHighlight;
+    editorCard?.classList.remove("input-line-highlight");
+    activeInputLineHighlight = null;
+  }
+
+  function getLineOffsets(text) {
+    const offsets = [0];
+    for (let i = 0; i < text.length; i++) {
+      if (text[i] === "\n") offsets.push(i + 1);
+    }
+    offsets.push(text.length);
+    return offsets;
+  }
+
+  function selectInputLine(textarea, lineNo) {
+    const text = textarea.value;
+    const lines = normalizeLineEndings(text).split("\n");
+    if (lineNo < 1 || lineNo > lines.length) return false;
+
+    const offsets = getLineOffsets(normalizeLineEndings(text));
+    const start = offsets[lineNo - 1];
+    const end = offsets[lineNo] - (lineNo < offsets.length - 1 ? 1 : 0);
+    if (start === end || lines[lineNo - 1].trim() === "") return false;
+
+    clearInputLineHighlight();
+    textarea.setSelectionRange(start, end);
+
+    const style = window.getComputedStyle(textarea);
+    const mirror = ensureGutterMirror();
+    mirror.style.width = `${textarea.clientWidth}px`;
+    mirror.style.fontFamily = style.fontFamily;
+    mirror.style.fontSize = style.fontSize;
+    mirror.style.fontWeight = style.fontWeight;
+    mirror.style.letterSpacing = style.letterSpacing;
+    mirror.style.lineHeight = style.lineHeight;
+    mirror.style.paddingLeft = style.paddingLeft;
+    mirror.style.paddingRight = style.paddingRight;
+    mirror.style.direction = style.direction;
+    mirror.style.textAlign = style.textAlign;
+    mirror.innerHTML = "";
+    lines.forEach((line) => {
+      const probe = document.createElement("div");
+      probe.textContent = line || "\u00a0";
+      mirror.appendChild(probe);
+    });
+    const lineProbe = mirror.children[lineNo - 1];
+    const lineTop = lineProbe ? lineProbe.getBoundingClientRect().top - mirror.getBoundingClientRect().top : 0;
+    textarea.scrollTop = Math.max(0, lineTop - textarea.clientHeight / 2);
+
+    const editorCard = textarea.closest(".editor-card");
+    clearInputLineHighlight();
+    textarea.focus({ preventScroll: true });
+    textarea.setSelectionRange(start, end);
+    editorCard?.scrollIntoView({ behavior: "smooth", block: "center" });
+    editorCard?.classList.add("input-line-highlight");
+    activeInputLineHighlight = { textarea, lineNo, editorCard };
+    setTimeout(() => {
+      if (activeInputLineHighlight?.textarea === textarea) {
+        editorCard?.classList.remove("input-line-highlight");
+      }
+    }, 1400);
+    return true;
+  }
+
+  function revealDiffInputLine(side, lineNo) {
+    const selector = `[data-input-side="${side}"][data-input-line="${lineNo}"]`;
+    let cell = diffOutput.querySelector(selector);
+    if (cell) return cell;
+    if (currentView !== "split" || !optHideUnchanged.checked) return null;
+
+    const opts = buildOptions();
+    const { rows } = buildSplitRows(lastDiffOps, opts);
+    const rowIndex = rows.findIndex((row) => {
+      const line = side === "original" ? row.left?.oldLine : row.right?.newLine;
+      return line === lineNo;
+    });
+    if (rowIndex < 0) return null;
+
+    const keep = new Array(rows.length).fill(false);
+    const isChange = rows.map((row) => row.kind === "change");
+    for (let i = 0; i < rows.length; i++) {
+      if (!isChange[i]) continue;
+      const from = Math.max(0, i - CONTEXT_LINES);
+      const to = Math.min(rows.length - 1, i + CONTEXT_LINES);
+      for (let k = from; k <= to; k++) keep[k] = true;
+    }
+
+    let i = 0;
+    while (i < rows.length) {
+      if (keep[i]) {
+        i++;
+        continue;
+      }
+      const start = i;
+      while (i < rows.length && !keep[i]) i++;
+      if (rowIndex >= start && rowIndex < i) {
+        expandedFolds.add(`fold-${start}-${i}`);
+        runCompare(false);
+        cell = diffOutput.querySelector(selector);
+        break;
+      }
+    }
+    return cell;
+  }
+
+  function highlightDiffInputLine(cell) {
+    diffOutput.querySelectorAll(".diff-code.input-line-highlight").forEach((el) => {
+      el.classList.remove("input-line-highlight");
+    });
+    diffOutput.querySelectorAll("tr.diff-row.is-active").forEach((row) => {
+      row.classList.remove("is-active");
+    });
+
+    const row = cell.closest("tr");
+    cell.classList.add("input-line-highlight");
+    row?.classList.add("is-active");
+    cell.scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => {
+      cell.classList.remove("input-line-highlight");
+      row?.classList.remove("is-active");
+    }, 1400);
   }
 
   function applyWrapEditors(enabled) {
@@ -450,10 +594,25 @@
     syncPair(chipWrapLines, optWrapLines);
   }
 
+  const optionHints = {
+    optLiveCompare: "Live compare updates the comparison automatically as you edit.",
+    optSyncScroll: "The Original and Modified editors now scroll together.",
+    optWrapEditors: "Long input lines will wrap inside the editor boxes.",
+    optWrapLines: "Long lines in the comparison result will wrap.",
+    optHideUnchanged: "Unchanged sections are collapsed in the comparison result.",
+    optIgnoreWhitespace: "Extra spaces and tabs are ignored during comparison.",
+    optIgnoreCase: "Uppercase and lowercase differences are ignored.",
+    optIgnoreBlankLines: "Empty lines are ignored during comparison.",
+    optIgnoreQuotesDashes: "Differences in quotes and dashes are ignored.",
+    optDetectMoved: "Moved lines are detected and marked in the result.",
+    optHighlightMatchingInputLine: "Ctrl+click a Side-by-Side line or input line to jump to its matching line.",
+  };
+
   function savePrefs() {
     try {
       const prefs = {
         theme: document.documentElement.getAttribute("data-theme") || "light",
+        font: fontSelect.value,
         rtl: isRtl,
         view: currentView,
         inlinePairing,
@@ -468,6 +627,7 @@
         hideUnchanged: optHideUnchanged.checked,
         wrapEditors: optWrapEditors.checked,
         wrapLines: optWrapLines.checked,
+        highlightMatchingInputLine: optHighlightMatchingInputLine.checked,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
     } catch {
@@ -487,6 +647,9 @@
     const prefersDark =
       window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
     applyTheme(prefs?.theme || (prefersDark ? "dark" : "light"));
+    const font = prefs?.font || "geist";
+    fontSelect.value = ["system", "arial", "heebo", "inter", "geist"].includes(font) ? font : "geist";
+    applyFont(fontSelect.value);
     applyRtl(Boolean(prefs?.rtl));
 
     if (prefs) {
@@ -507,6 +670,9 @@
       if (typeof prefs.wrapLines === "boolean") {
         optWrapLines.checked = prefs.wrapLines;
         diffOutput.classList.toggle("wrap", prefs.wrapLines);
+      }
+      if (typeof prefs.highlightMatchingInputLine === "boolean") {
+        optHighlightMatchingInputLine.checked = prefs.highlightMatchingInputLine;
       }
     }
     appEl.classList.toggle("wrap-editors", optWrapEditors.checked);
@@ -728,6 +894,7 @@
       if (op.type === "equal") {
         return {
           type: "equal",
+          mappingKind: "equal",
           oldText: aItems[op.ai].text,
           newText: bItems[op.bi].text,
           oldLine: aItems[op.ai].lineNo,
@@ -738,6 +905,7 @@
       if (op.type === "remove") {
         return {
           type: "remove",
+          mappingKind: "remove",
           oldText: aItems[op.ai].text,
           oldLine: aItems[op.ai].lineNo,
           key: aItems[op.ai].key,
@@ -745,6 +913,7 @@
       }
       return {
         type: "add",
+        mappingKind: "add",
         newText: bItems[op.bi].text,
         newLine: bItems[op.bi].lineNo,
         key: bItems[op.bi].key,
@@ -805,7 +974,8 @@
     }
     const maxChars = Math.max(oldStr.trim().length, newStr.trim().length, 1);
 
-    if (equalChars / maxChars < FULL_LINE_CHANGE_RATIO) {
+    const isShortLine = maxChars < 100;
+    if (isShortLine && equalChars / maxChars < FULL_LINE_CHANGE_RATIO) {
       return [{ type: "change", oldText: oldStr, newText: newStr }];
     }
 
@@ -1108,8 +1278,8 @@
       if (r.kind === "equal") {
         html.push(
           `<tr class="diff-row">`,
-          `<td class="ln">${r.left.oldLine}</td><td class="marker">&nbsp;</td><td class="diff-code cell-equal">${escapeHtml(r.left.oldText) || "&nbsp;"}</td>`,
-          `<td class="ln split-divider">${r.right.newLine}</td><td class="marker">&nbsp;</td><td class="diff-code cell-equal">${escapeHtml(r.right.newText) || "&nbsp;"}</td>`,
+          `<td class="ln">${r.left.oldLine}</td><td class="marker">&nbsp;</td><td class="diff-code cell-equal" data-input-side="original" data-input-line="${r.left.oldLine}" data-mapping-kind="${r.left.mappingKind}">${escapeHtml(r.left.oldText) || "&nbsp;"}</td>`,
+          `<td class="ln split-divider">${r.right.newLine}</td><td class="marker">&nbsp;</td><td class="diff-code cell-equal" data-input-side="modified" data-input-line="${r.right.newLine}" data-mapping-kind="${r.right.mappingKind}">${escapeHtml(r.right.newText) || "&nbsp;"}</td>`,
           `</tr>`
         );
       } else {
@@ -1126,7 +1296,7 @@
           const cls = moved ? "cell-move" : "cell-rem";
           const mark = moved ? "↕" : "−";
           const tag = moved ? `<span class="move-tag">moved → L${r.left.movedToLine}</span>` : "";
-          leftCells = `<td class="ln ${moved ? "ln-move" : "ln-rem"}">${r.left.oldLine}</td><td class="marker ${moved ? "marker-move" : "marker-rem"} ${cls}">${mark}</td><td class="diff-code ${cls}">${r.leftHtml || "&nbsp;"}${tag}</td>`;
+          leftCells = `<td class="ln ${moved ? "ln-move" : "ln-rem"}">${r.left.oldLine}</td><td class="marker ${moved ? "marker-move" : "marker-rem"} ${cls}">${mark}</td><td class="diff-code ${cls}" data-input-side="original" data-input-line="${r.left.oldLine}" data-mapping-kind="${r.left.mappingKind}">${r.leftHtml || "&nbsp;"}${tag}</td>`;
         }
 
         let rightCells;
@@ -1137,7 +1307,7 @@
           const cls = moved ? "cell-move" : "cell-add";
           const mark = moved ? "↕" : "+";
           const tag = moved ? `<span class="move-tag">moved ← L${r.right.movedFromLine}</span>` : "";
-          rightCells = `<td class="ln split-divider ${moved ? "ln-move" : "ln-add"}">${r.right.newLine}</td><td class="marker ${moved ? "marker-move" : "marker-add"} ${cls}">${mark}</td><td class="diff-code ${cls}">${r.rightHtml || "&nbsp;"}${tag}</td>`;
+          rightCells = `<td class="ln split-divider ${moved ? "ln-move" : "ln-add"}">${r.right.newLine}</td><td class="marker ${moved ? "marker-move" : "marker-add"} ${cls}">${mark}</td><td class="diff-code ${cls}" data-input-side="modified" data-input-line="${r.right.newLine}" data-mapping-kind="${r.right.mappingKind}">${r.rightHtml || "&nbsp;"}${tag}</td>`;
         }
 
         html.push(`<tr class="${rowCls.join(" ")}"${hunkAttr}>${leftCells}${rightCells}</tr>`);
@@ -1378,6 +1548,7 @@
   // Main Compare Orchestrator
   // --------------------------------------------------
   function runCompare(resetFolds = false) {
+    clearInputLineHighlight();
     if (resetFolds) expandedFolds.clear();
 
     const origText = inputOriginal.value;
@@ -1440,6 +1611,7 @@
   }
 
   function setView(view, shouldRender = true) {
+    clearInputLineHighlight();
     currentView = view;
     viewButtons.forEach((btn) => {
       const isMatch = btn.dataset.view === view;
@@ -1760,6 +1932,22 @@
     syncEditorScroll(inputModified, gutterModified, inputOriginal, gutterOriginal)
   );
 
+  [inputOriginal, inputModified].forEach((textarea) => {
+    textarea.addEventListener("click", (e) => {
+      if (!e.ctrlKey || currentView !== "split" || !optHighlightMatchingInputLine.checked) return;
+
+      const side = textarea === inputOriginal ? "original" : "modified";
+      const beforeCaret = textarea.value.slice(0, textarea.selectionStart);
+      const lineNo = beforeCaret.split("\n").length;
+      const cell = revealDiffInputLine(side, lineNo);
+      if (!cell) {
+        showToast("No matching comparison line");
+        return;
+      }
+      highlightDiffInputLine(cell);
+    });
+  });
+
   [inputOriginal, inputModified].forEach((ta) => {
     ta.addEventListener("beforeinput", () => {
       if (!typingSessionActive) typingBaseline = getEditorSnapshot();
@@ -1777,6 +1965,45 @@
   });
 
   diffOutput.addEventListener("click", (e) => {
+    const inputLineCell = e.target.closest("[data-input-side][data-input-line]");
+    if (inputLineCell && currentView === "split" && optHighlightMatchingInputLine.checked && e.ctrlKey) {
+      const side = inputLineCell.dataset.inputSide;
+      const lineNo = Number(inputLineCell.dataset.inputLine);
+      const sourceTextarea = side === "original" ? inputOriginal : inputModified;
+      const sourceLines = normalizeLineEndings(sourceTextarea.value).split("\n");
+      const lineText = sourceLines[lineNo - 1];
+      const originalLines = normalizeLineEndings(inputOriginal.value).split("\n");
+      const modifiedLines = normalizeLineEndings(inputModified.value).split("\n");
+      const originalCount = originalLines.filter((line) => line === lineText).length;
+      const modifiedCount = modifiedLines.filter((line) => line === lineText).length;
+      const hasDuplicateMatch = originalCount > 1 || modifiedCount > 1;
+
+      let targetTextarea = sourceTextarea;
+      let targetLineNo = lineNo;
+      if (hasDuplicateMatch) {
+        targetTextarea = inputOriginal;
+        targetLineNo = originalLines.findIndex((line) => line === lineText) + 1;
+      }
+
+      const activeLine =
+        activeInputLineHighlight &&
+        activeInputLineHighlight.textarea === targetTextarea &&
+        activeInputLineHighlight.lineNo === targetLineNo;
+
+      if (activeLine) {
+        clearInputLineHighlight();
+        return;
+      }
+
+      if (targetLineNo < 1 || lineText === undefined) {
+        showToast("No matching input line");
+        return;
+      }
+
+      selectInputLine(targetTextarea, targetLineNo);
+      return;
+    }
+
     const foldBtn = e.target.closest(".fold-btn[data-fold]");
     if (!foldBtn) return;
     expandedFolds.add(foldBtn.dataset.fold);
@@ -1841,7 +2068,11 @@
     showToast("Modified cleared", undoStack.length > 0);
   });
 
-  btnCompare.addEventListener("click", () => runCompare(false));
+  btnCompare.addEventListener("click", () => {
+    runCompare(false);
+    resultsSection.focus({ preventScroll: true });
+    resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   btnSample.addEventListener("click", handleSampleClick);
   btnUndo.addEventListener("click", restoreUndoSnapshot);
   btnRedo.addEventListener("click", restoreRedoSnapshot);
@@ -1855,6 +2086,12 @@
     refreshAllGutters();
     savePrefs();
     showToast(isRtl ? "RTL enabled (Hebrew / Arabic)" : "LTR enabled");
+  });
+
+  fontSelect.addEventListener("change", () => {
+    applyFont(fontSelect.value);
+    refreshAllGutters();
+    savePrefs();
   });
 
   btnSwap.addEventListener("click", () => {
@@ -1887,6 +2124,28 @@
     updateSpecialBreaksUI();
     runCompare(true);
     if (hadText) showToast("Cleared both editors", true);
+  });
+
+  btnRemoveEmptyLines.addEventListener("click", () => {
+    const removeEmptyLines = (text) =>
+      normalizeLineEndings(text)
+        .split("\n")
+        .filter((line) => line.trim() !== "")
+        .join("\n");
+    const original = removeEmptyLines(inputOriginal.value);
+    const modified = removeEmptyLines(inputModified.value);
+    if (original === inputOriginal.value && modified === inputModified.value) {
+      showToast("No empty lines found");
+      return;
+    }
+
+    saveUndoSnapshot();
+    inputOriginal.value = original;
+    inputModified.value = modified;
+    refreshAllGutters();
+    updateSpecialBreaksUI();
+    runCompare(true);
+    showToast("Empty lines removed", true);
   });
 
   btnTheme.addEventListener("click", () => {
@@ -1965,12 +2224,19 @@
     optHideUnchanged,
     optWrapEditors,
     optWrapLines,
+    optHighlightMatchingInputLine,
     optLiveCompare,
     optSyncScroll,
   ].forEach((control) => {
     control.addEventListener("change", () => {
       syncQuickChips();
       savePrefs();
+      if (control.type === "checkbox" && control.checked && optionHints[control.id]) {
+        showToast(optionHints[control.id]);
+      }
+      if (control === optHighlightMatchingInputLine && !control.checked) {
+        clearInputLineHighlight();
+      }
       if (control === optWrapEditors) {
         applyWrapEditors(optWrapEditors.checked);
         return;
@@ -1981,6 +2247,10 @@
     });
   });
 
+  optGranularity.addEventListener("change", () => {
+    showToast("Inline differences are highlighted using the selected granularity.");
+  });
+
   optIgnoreRegex.addEventListener("input", () => {
     clearTimeout(compareTimer);
     compareTimer = setTimeout(() => runCompare(false), 180);
@@ -1988,11 +2258,12 @@
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      clearInputLineHighlight();
       if (!confirmModal.hidden) closeConfirmModal();
       else if (!optionsPanel.hidden) setOptionsOpen(false);
     } else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
       e.preventDefault();
-      runCompare(false);
+      btnCompare.click();
     } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && e.shiftKey) {
       e.preventDefault();
       restoreRedoSnapshot();
@@ -2021,6 +2292,41 @@
     });
     ro.observe(inputOriginal);
     ro.observe(inputModified);
+
+    const editorHeights = new Map([
+      [editorBodyOriginal, editorBodyOriginal.getBoundingClientRect().height],
+      [editorBodyModified, editorBodyModified.getBoundingClientRect().height],
+    ]);
+    let syncingEditorHeights = false;
+    const editorResizeObserver = new ResizeObserver((entries) => {
+      if (syncingEditorHeights) {
+        entries.forEach((entry) => editorHeights.set(entry.target, entry.contentRect.height));
+        return;
+      }
+
+      const changedEntry = entries.find((entry) => {
+        const previousHeight = editorHeights.get(entry.target);
+        return previousHeight !== undefined &&
+          Math.abs(entry.contentRect.height - previousHeight) > 1;
+      });
+
+      if (!changedEntry) {
+        entries.forEach((entry) => editorHeights.set(entry.target, entry.contentRect.height));
+        return;
+      }
+
+      const targetHeight = changedEntry.contentRect.height;
+      syncingEditorHeights = true;
+      editorBodyOriginal.style.height = `${targetHeight}px`;
+      editorBodyModified.style.height = `${targetHeight}px`;
+      editorHeights.set(editorBodyOriginal, targetHeight);
+      editorHeights.set(editorBodyModified, targetHeight);
+      requestAnimationFrame(() => {
+        syncingEditorHeights = false;
+      });
+    });
+    editorResizeObserver.observe(editorBodyOriginal);
+    editorResizeObserver.observe(editorBodyModified);
   }
 
   // --------------------------------------------------

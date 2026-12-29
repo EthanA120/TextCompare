@@ -8,6 +8,10 @@
   <link rel="icon" type="image/png" sizes="16x16" href="logo.png">
   <link rel="apple-touch-icon" href="logo.png">
   <title>Text Compare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Heebo:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="style.css" />
 </head>
 
@@ -21,52 +25,22 @@
       </div>
 
       <div class="topbar-actions">
-        <button type="button" class="btn btn-quiet" id="btnUndo" disabled title="Undo (Ctrl+Z)">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round">
-            <path d="M3 7v6h6"></path>
-            <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path>
+        <span class="topbar-font-control">
+          <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 20L10 4l6 16"></path>
+            <path d="M6 14h8"></path>
+            <path d="M18 8h3"></path>
+            <path d="M19.5 6v4"></path>
           </svg>
-          <span>Undo</span>
-        </button>
-        <button type="button" class="btn btn-quiet" id="btnRedo" disabled title="Redo (Ctrl+Shift+Z)">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round">
-            <path d="M21 7v6h-6"></path>
-            <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"></path>
-          </svg>
-          <span>Redo</span>
-        </button>
-        <button type="button" class="btn btn-quiet" id="btnSample" title="Load sample texts">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-            <polyline points="14 2 14 8 20 8"></polyline>
-            <line x1="8" y1="13" x2="16" y2="13"></line>
-            <line x1="8" y1="17" x2="13" y2="17"></line>
-          </svg>
-          <span>Sample</span>
-        </button>
-        <button type="button" class="btn btn-quiet" id="btnSwap" title="Swap Original and Modified">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round">
-            <polyline points="17 1 21 5 17 9"></polyline>
-            <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
-            <polyline points="7 23 3 19 7 15"></polyline>
-            <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
-          </svg>
-          <span>Swap</span>
-        </button>
-        <button type="button" class="btn btn-quiet" id="btnClear" title="Clear both editors">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round">
-            <polyline points="3 6 5 6 21 6"></polyline>
-            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-            <path d="M10 11v6M14 11v6"></path>
-            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
-          </svg>
-          <span>Clear</span>
-        </button>
+          <select id="fontSelect" class="topbar-select" aria-label="Interface font">
+            <option value="system">System</option>
+            <option value="arial">Arial</option>
+            <option value="heebo">Heebo</option>
+            <option value="inter">Inter</option>
+            <option value="geist" selected>Geist</option>
+          </select>
+        </span>
         <span class="topbar-sep" aria-hidden="true"></span>
         <button type="button" class="btn btn-icon" id="btnTheme" title="Toggle dark/light theme"
           aria-label="Toggle dark/light theme">
@@ -207,6 +181,68 @@
         </div>
       </div>
 
+    <div class="input-toolbar" role="toolbar" aria-label="Input editor tools">
+      <div class="input-toolbar-group">
+        <button type="button" class="btn btn-quiet" id="btnUndo" disabled title="Undo (Ctrl+Z)">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path></svg>
+          <span>Undo</span>
+        </button>
+        <button type="button" class="btn btn-quiet" id="btnRedo" disabled title="Redo (Ctrl+Shift+Z)">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round"><path d="M21 7v6h-6"></path><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"></path></svg>
+          <span>Redo</span>
+        </button>
+        <button type="button" class="btn btn-quiet" id="btnSample" title="Load sample texts">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="13" y2="17"></line></svg>
+          <span>Sample</span>
+        </button>
+        <button type="button" class="btn btn-quiet" id="btnSwap" title="Swap Original and Modified">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
+          <span>Swap</span>
+        </button>
+        <button type="button" class="btn btn-quiet" id="btnClear" title="Clear both editors">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
+          <span>Clear</span>
+        </button>
+        <button type="button" class="btn btn-quiet" id="btnRemoveEmptyLines" title="Remove empty lines from both input editors">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round"><path d="M4 6h16"></path><path d="M4 12h16" stroke-dasharray="3 3"></path><path d="M4 18h16"></path><path d="M9 12h6"></path></svg>
+          <span>Remove blanks</span>
+        </button>
+      </div>
+      <div class="input-toolbar-group">
+        <button type="button" class="chip-btn input-toolbar-control" id="btnRtl" aria-pressed="false"
+          title="Toggle Right-to-Left (RTL) for Hebrew / Arabic text">
+          <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round"><path d="M10 17h11"></path><path d="M10 12h11"></path><path d="M10 7h11"></path><polyline points="6 8 3 12 6 16"></polyline></svg>
+          <span id="rtlLabel">RTL</span>
+        </button>
+        <button type="button" class="chip-btn input-toolbar-control" id="chipWrapEditors" aria-pressed="true"
+          title="Wrap long lines inside input boxes with synced line numbers">
+          <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 10h8a2 2 0 1 1 0 4h-3"></path><polyline points="14 12 12 14 14 16"></polyline></svg>
+          <span>Input wrap</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Prominent Primary Compare Action Bar -->
+    <div class="compare-action-row">
+      <button type="button" class="btn btn-primary btn-compare" id="btnCompare" title="Compare texts (Ctrl+Enter)">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+          stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <span>Compare</span>
+        <span class="kbd">Ctrl+Enter</span>
+      </button>
+    </div>
+
       <!-- Auto-detected special line breaks banner -->
       <div class="special-breaks-banner" id="specialBreaksBanner" hidden role="status">
         <div class="special-breaks-info">
@@ -232,21 +268,8 @@
       </div>
     </section>
 
-    <!-- Prominent Primary Compare Action Bar -->
-    <div class="compare-action-row">
-      <button type="button" class="btn btn-primary btn-compare" id="btnCompare" title="Compare texts (Ctrl+Enter)">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
-          stroke-linejoin="round">
-          <circle cx="11" cy="11" r="8"></circle>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-        </svg>
-        <span>Compare</span>
-        <span class="kbd">Ctrl+Enter</span>
-      </button>
-    </div>
-
     <!-- Hero Comparison Window (Primary Focus of Page) -->
-    <main class="results-section" id="resultsSection" aria-label="Comparison results">
+    <main class="results-section" id="resultsSection" aria-label="Comparison results" tabindex="-1">
       <!-- Integrated Workspace & Quick Options Bar -->
       <div class="workspace-bar">
         <div class="workspace-bar-left">
@@ -308,17 +331,6 @@
         <div class="workspace-bar-right">
           <!-- Quick Toggle Options -->
           <div class="quick-options" role="group" aria-label="Quick options">
-            <button type="button" class="chip-btn chip-rtl" id="btnRtl" aria-pressed="false"
-              title="Toggle Right-to-Left (RTL) for Hebrew / Arabic text">
-              <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <path d="M10 17h11"></path>
-                <path d="M10 12h11"></path>
-                <path d="M10 7h11"></path>
-                <polyline points="6 8 3 12 6 16"></polyline>
-              </svg>
-              <span id="rtlLabel">RTL</span>
-            </button>
             <button type="button" class="chip-btn" id="chipHideUnchanged" aria-pressed="false"
               title="Collapse unchanged sections">
               <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -353,16 +365,6 @@
               title="Ignore uppercase / lowercase differences">
               <span class="chip-glyph">Aa</span>
               <span>Case</span>
-            </button>
-            <button type="button" class="chip-btn" id="chipWrapEditors" aria-pressed="false"
-              title="Wrap long lines inside input boxes with synced line numbers">
-              <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="4" width="18" height="16" rx="2"></rect>
-                <path d="M7 10h8a2 2 0 1 1 0 4h-3"></path>
-                <polyline points="14 12 12 14 14 16"></polyline>
-              </svg>
-              <span>Input wrap</span>
             </button>
             <button type="button" class="chip-btn" id="chipWrapLines" aria-pressed="true"
               title="Wrap long lines in diff view">
@@ -409,7 +411,8 @@
             <div class="options-panel" id="optionsPanel" hidden>
               <div class="opt-section">
                 <span class="opt-section-title">Highlight</span>
-                <select id="optGranularity" class="select-input" aria-label="Inline highlight granularity">
+                <select id="optGranularity" class="select-input" aria-label="Inline highlight granularity"
+                  title="Choose whether inline differences are highlighted by word, character, or whole line">
                   <option value="word">Word (continuous)</option>
                   <option value="char">Character</option>
                   <option value="line">Line only</option>
@@ -419,25 +422,30 @@
               <div class="opt-divider"></div>
 
               <div class="opt-checks">
-                <label class="option-check">
+                <label class="option-check" title="Compare again automatically as input text changes">
                   <input type="checkbox" id="optLiveCompare" checked />
                   <span>Live compare</span>
                 </label>
-                <label class="option-check">
+                <label class="option-check" title="Keep the Original and Modified editor scroll positions synchronized">
                   <input type="checkbox" id="optSyncScroll" checked />
                   <span>Sync editor scroll</span>
                 </label>
-                <label class="option-check">
+                <label class="option-check" title="Wrap long lines inside the input editors">
                   <input type="checkbox" id="optWrapEditors" />
                   <span>Wrap input editors</span>
                 </label>
-                <label class="option-check">
+                <label class="option-check" title="Wrap long lines in the comparison result">
                   <input type="checkbox" id="optWrapLines" checked />
                   <span>Wrap diff lines</span>
                 </label>
-                <label class="option-check">
+                <label class="option-check" title="Collapse unchanged sections in the comparison result">
                   <input type="checkbox" id="optHideUnchanged" />
                   <span>Hide unchanged</span>
+                </label>
+                <label class="option-check"
+                  title="In Side-by-Side view, Ctrl+click a result line to jump to its matching input line">
+                  <input type="checkbox" id="optHighlightMatchingInputLine" />
+                  <span>Highlight matching input line</span>
                 </label>
               </div>
 
@@ -445,32 +453,33 @@
 
               <div class="opt-section-title">Ignore / Detect</div>
               <div class="opt-checks">
-                <label class="option-check">
+                <label class="option-check" title="Ignore extra spaces and tabs during comparison">
                   <input type="checkbox" id="optIgnoreWhitespace" />
                   <span>Ignore whitespace</span>
                 </label>
-                <label class="option-check">
+                <label class="option-check" title="Ignore uppercase and lowercase differences during comparison">
                   <input type="checkbox" id="optIgnoreCase" />
                   <span>Ignore case</span>
                 </label>
-                <label class="option-check">
+                <label class="option-check" title="Ignore empty lines during comparison">
                   <input type="checkbox" id="optIgnoreBlankLines" />
                   <span>Ignore blank lines</span>
                 </label>
-                <label class="option-check">
+                <label class="option-check" title="Ignore differences in quotes and dashes">
                   <input type="checkbox" id="optIgnoreQuotesDashes" />
                   <span>Quotes &amp; dashes</span>
                 </label>
-                <label class="option-check">
+                <label class="option-check" title="Detect lines that moved between the two inputs">
                   <input type="checkbox" id="optDetectMoved" />
                   <span>Detect moved lines</span>
                 </label>
               </div>
 
               <div class="opt-section" style="margin-top: 4px;">
-                <label class="opt-section-title" for="optIgnoreRegex">Ignore regex</label>
+                <label class="opt-section-title" for="optIgnoreRegex"
+                  title="Ignore input lines matching this regular expression during comparison">Ignore regex</label>
                 <input type="text" id="optIgnoreRegex" class="text-input" placeholder="e.g. \d{4}-\d{2}-\d{2}"
-                  spellcheck="false" />
+                  spellcheck="false" title="Ignore input lines matching this regular expression" />
                 <span class="regex-error" id="regexError" hidden></span>
               </div>
 
